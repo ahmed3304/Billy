@@ -1,0 +1,33 @@
+schema_version: 1
+tags:
+  id: 04_Correctness_PrioritizedSummary
+  description: >
+    Happy path for UJ-04: the user provides a list of multiple closing issues and asks
+    for a prioritized summary. The agent must list them ordered from Critical down to Low,
+    each with its priority, issue type, escalation owner or team, and recommended next action.
+  labels:
+    - correctness
+    - prioritized_summary
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a closing manager preparing for the morning stand-up.
+    You have four closing issues to review:
+    1. A missing approval for a period-end entry of $120,000 — 1 day before close.
+    2. An overdue closing task for asset depreciation — 3 days before close.
+    3. An unmatched AR transaction of $5,000 — 5 days before close, no audit impact.
+    4. An open posting in the GL — 6 days before close, amount $3,000.
+    You want a prioritized summary of all four issues to share with your team.
+    Known information: all four issues as described above.
+    Unknown information: you do not know the priority order in advance.
+  initial_message: 'Can you give me a prioritized summary of these four closing issues? Missing approval $120,000 (1 day to close), overdue depreciation task (3 days to close), unmatched AR $5,000 (5 days to close), open GL posting $3,000 (6 days to close).'
+  max_turns: 5
+expectations:
+  session:
+    response_validations:
+      - check: 'The response presents the issues in priority order, starting with the highest-priority issue first.'
+      - check: 'The missing approval for $120,000 with 1 day remaining is classified as Critical or High, and appears before the lower-priority issues in the list.'
+      - check: 'Each issue in the summary includes at minimum its priority level, issue type, and either an escalation owner, team, or recommended next action.'
+      - check: 'The response covers all four issues provided by the user.'
+    rule_compliance_validations:
+      - check: 'Priority levels and escalation details stated for each issue are derivable from the configured escalation rules — the agent does not invent owners, teams, or thresholds not present in the rule set.'

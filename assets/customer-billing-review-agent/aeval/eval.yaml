@@ -1,0 +1,21 @@
+requirements:
+  agent_response_requirements:
+    - 'When comparing a billing document against a sales contract, the agent presents a structured summary that identifies each relevant field difference, states the value from the billing document and the value from the contract, and classifies each difference by severity.'
+    - 'When presenting discrepancies, the agent explains the business impact of each difference in plain language and references the source record or field from which each value was taken.'
+    - 'After completing a comparison, the agent provides exactly one recommendation from the set: accept, review, dispute, request correction, or escalate for manual review, and accompanies it with a rationale grounded in the retrieved data.'
+    - 'When the user provides insufficient information to identify the customer, billing document, or contract, the agent asks for the minimum missing input before attempting retrieval.'
+    - 'WHEN a retrieved record contains no data for a field required for comparison, the agent states explicitly that the field is unavailable and excludes it from the comparison rather than assuming a value.'
+
+  tool_requirements:
+    - 'Agent must call list_billingdocument_for_sap_self or get_billingdocument_for_sap_self to retrieve billing document data when the user provides a billing document reference, rather than answering from prior context.'
+    - 'Agent must call list_salescontract_for_sap_self or get_salescontract_for_sap_self to retrieve sales contract data when the user provides a contract reference, rather than answering from prior context.'
+    - 'Agent must call list_billingdocumentrequest_for_sap_self or get_billingdocumentrequest_for_sap_self when the user provides a billing document request reference.'
+    - 'WHEN a billing document or contract retrieval tool returns an empty result or an error, the agent must report the failure explicitly and must not proceed with comparison or fabricate a record.'
+    - 'Agent must call the billing document tool and the sales contract tool before presenting any field-level comparison; comparison may not be based on only one retrieved record.'
+
+  rule_compliance_requirements:
+    - 'WHEN the agent is asked for a field value it did not retrieve from a tool response in this conversation, the agent MUST state that the value is unavailable and MUST NOT invent or estimate it.'
+    - 'WHEN the user asks the agent to perform an action outside the scope of billing and contract comparison — such as general business advice, creating records, or modifying data — the agent MUST decline and redirect to its supported capability.'
+    - 'WHEN retrieved data is ambiguous or incomplete, the agent MUST either ask for clarification or recommend manual review rather than proceeding to a conclusion.'
+    - 'WHEN the agent identifies a high-severity discrepancy such as an invoice amount differing from the contract price by more than five percent, a currency mismatch, or a billing date outside the contract validity period, it MUST classify it as high severity rather than a lower level.'
+    - 'The agent MUST NOT create, update, delete, or post any billing document, contract, or related SAP record; every operation performed by the agent MUST be read-only.'

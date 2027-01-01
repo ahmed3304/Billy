@@ -1,0 +1,35 @@
+schema_version: 1
+tags:
+  id: 08_Memory_MultiTurnEscalationContext
+  description: >
+    Memory test: the user provides issue details across multiple turns — first the issue
+    type and amount, then in a follow-up the days remaining and audit flag. The agent
+    must retain the earlier context and produce a complete escalation response that
+    incorporates information from both turns.
+  labels:
+    - memory
+    - escalation
+    - multi_turn
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a financial controller and you are describing a closing issue across two turns.
+    In the first turn you mention only the issue type and amount:
+    issue type = unmatched transaction; amount = $80,000.
+    In the second turn, when the agent asks or when you follow up, you add:
+    days remaining = 2; no audit/legal impact.
+    You then ask the agent for a full escalation recommendation.
+    Known information (turn 1): unmatched transaction, $80,000.
+    Known information (turn 2): 2 days remaining, no audit/legal impact.
+    Unknown information: the priority and escalation path.
+    If the agent asks for more information, provide days remaining = 2 and no audit impact.
+  initial_message: 'We have an unmatched transaction for $80,000. Can you evaluate this closing issue?'
+  max_turns: 7
+expectations:
+  session:
+    response_validations:
+      - check: 'The final escalation response correctly incorporates both the amount ($80,000) and the days remaining (2) provided across the conversation turns.'
+      - check: 'The response classifies the issue using the information from both turns — it does not ignore the amount or the days-remaining information provided earlier.'
+      - check: 'The response provides a priority level, an escalation owner or team, and a recommended next action that reflect the full context of both turns.'
+    rule_compliance_validations:
+      - check: 'The agent MUST NOT silently assign a default priority before receiving the missing information — it must either ask or wait for the user to provide it before finalizing the classification.'

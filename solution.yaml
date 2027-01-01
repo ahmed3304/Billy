@@ -1,0 +1,16 @@
+apiVersion: solution.sap/v1
+kind: Solution
+
+metadata:
+  name: customer-billing-review-fa578
+  version: "1.0.0"
+  description: Conversational read-only AI agent that retrieves SAP S/4HANA billing documents and sales contracts, compares them, identifies discrepancies, explains business impact, and recommends next actions to billing reviewers.
+
+assets:
+  - ref: ./assets/customer-billing-review-agent/asset.yaml
+  - ref: ./assets/sap-s4-ce-billingdocument-0001-mcp-server/asset.yaml
+  - ref: ./assets/sap-s4-ce-salescontract-0001-mcp-server/asset.yaml
+  - ref: ./assets/sap-s4-sales-contract-srv-mcp-server/asset.yaml
+  - ref: ./assets/sap-s4-ce-billingdocumentrequest-0001-mcp-server/asset.yaml
+  - ref: ./assets/sap-s4-ce-preliminarybillingdocument-mcp-server/asset.yaml
+  - ref: ./assets/sap-s4-subsqnt-billg-doc-sbi-mcp-server/asset.yaml

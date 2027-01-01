@@ -1,0 +1,22 @@
+apiVersion: asset.sap/v1
+
+kind: Asset
+type: mcp-server
+
+metadata:
+  name: sap-s4-sales-contract-srv-mcp-server
+  description: Exposes SAP S/4HANA sales contract read operations as MCP tools (API_SALES_CONTRACT_SRV)
+  translation: mcp-translation/translation.json
+  apiSpec: mcp-translation/api-spec.edmx
+  version: "1.0.0"
+
+provides:
+  apis:
+    - name: sap-s4-sales-contract-srv-mcp-server
+      kind: mcp-server
+      ordId: customer.build:apiResource:customer-billing-review-fa578.sap-s4-sales-contract-srv-mcp-server:v1
+
+requires:
+  - name: API_SALES_CONTRACT_SRV
+    kind: api
+    ordId: sap.s4:apiResource:API_SALES_CONTRACT_SRV:v1

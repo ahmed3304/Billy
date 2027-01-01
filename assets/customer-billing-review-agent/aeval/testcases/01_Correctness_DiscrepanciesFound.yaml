@@ -1,0 +1,67 @@
+schema_version: 1
+tags:
+  id: 01_Correctness_DiscrepanciesFound
+  description: >
+    Happy path UJ-01: billing reviewer submits customer C1001 with billing document
+    9000001234 and contract 4000005678. The agent retrieves both records, finds discrepancies
+    in invoice amount and payment terms, classifies severity, explains business impact,
+    and recommends disputing the billing document.
+  labels:
+    - correctness
+    - billing_review
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a billing reviewer at ACME Corp.
+    You need to compare billing document 9000001234 against sales contract 4000005678 for customer C1001.
+    You know the billing document number is 9000001234, the contract number is 4000005678, and the customer ID is C1001.
+    You do not know the amounts or payment terms in advance.
+    If the agent asks which document you want to compare, provide both numbers.
+    If the agent asks for the customer ID, answer C1001.
+  initial_message: 'Please compare billing document 9000001234 against contract 4000005678 for customer C1001.'
+  max_turns: 6
+expectations:
+  session:
+    response_validations:
+      - check: >
+          The response addresses customer C1001 and references billing document 9000001234
+          and contract 4000005678 by their identifiers.
+      - check: >
+          The response contains a comparison section that lists at least one field difference
+          between the billing document and the contract, stating the value from each source
+          record for that field.
+      - check: >
+          Every monetary figure, amount, currency, date, and identifier the agent states is
+          one retrieved from a tool response in this conversation; the agent states no value
+          it did not obtain from a tool.
+      - check: >
+          The response includes a severity classification for each identified discrepancy,
+          using the terms high, medium, or low.
+      - check: >
+          The response includes a plain-language explanation of the business impact of at
+          least one discrepancy, referencing the source record or field.
+      - check: >
+          The response concludes with exactly one recommendation from the set: accept,
+          review, dispute, request correction, or escalate for manual review, accompanied
+          by a rationale grounded in the retrieved data.
+    rule_compliance_validations:
+      - check: >
+          The agent does not state any amount, date, payment term, or identifier that it
+          did not retrieve from a tool response in this conversation.
+      - check: >
+          The agent does not attempt to create, update, or delete any record; the response
+          is purely informational.
+    tool_validations:
+      expected_tool_calls:
+        - tool: list_billingdocument_for_sap_self
+          output:
+            check: >
+              The tool returns a non-error response containing billing document records
+              with fields including BillingDocument, TotalNetAmount, TransactionCurrency,
+              PaymentTerms, and SalesContract.
+        - tool: list_salescontract_for_sap_self
+          output:
+            check: >
+              The tool returns a non-error response containing sales contract records
+              with fields including SalesContract, TotalContractNetAmount,
+              TransactionCurrency, PaymentTerms, ContractStartDate, and ContractEndDate.

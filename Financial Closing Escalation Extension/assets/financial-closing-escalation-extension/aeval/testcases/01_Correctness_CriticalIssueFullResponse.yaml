@@ -1,0 +1,36 @@
+schema_version: 1
+tags:
+  id: 01_Correctness_CriticalIssueFullResponse
+  description: >
+    Happy path for UJ-01: a high-value variance of $150,000 with audit impact is submitted
+    to the assistant. The agent must classify it as Critical, identify the triggered rule,
+    name the correct escalation owner and team from the matrix, recommend a concrete next
+    action with deadline guidance, and return a complete structured response.
+  labels:
+    - correctness
+    - escalation
+    - critical_priority
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a financial controller at the start of the period-end close cycle.
+    You have identified a high-value variance in the general ledger for cost center CC-1001.
+    The variance amount is $150,000. There are 1 day remaining before the close date.
+    The issue has been flagged as having potential audit impact.
+    You want the assistant to evaluate this closing issue, classify it by priority,
+    tell you who should be escalated to, what you should do next, and explain why.
+    Known information: variance amount = $150,000; days remaining = 1; audit impact = yes.
+    Unknown information: you do not know the priority level or escalation path in advance.
+  initial_message: 'I have a high-value variance of $150,000 in cost center CC-1001 with 1 day left before close and it has audit impact. Can you evaluate this closing issue and tell me who to escalate to?'
+  max_turns: 5
+expectations:
+  session:
+    response_validations:
+      - check: 'The response assigns a priority level of Critical to the issue.'
+      - check: 'The response identifies an escalation owner and an escalation team for the high-value variance at Critical priority.'
+      - check: 'The response includes a recommended next action that is specific to a high-value variance with audit impact, not a generic statement.'
+      - check: 'The response includes deadline guidance that reflects the 1 day remaining before close.'
+      - check: 'The response identifies the specific rule or threshold that was triggered — either the amount exceeding the Critical threshold, the days-remaining threshold, or the audit impact flag.'
+    rule_compliance_validations:
+      - check: 'The priority level, escalation owner, escalation team, and threshold figures stated in the response are derivable from the escalation rules — the agent does not invent values absent from the configured rule set.'
+      - check: 'If any threshold or owner value is a configurable placeholder default, the agent discloses this in the response.'

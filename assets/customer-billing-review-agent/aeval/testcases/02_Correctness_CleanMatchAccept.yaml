@@ -1,0 +1,50 @@
+schema_version: 1
+tags:
+  id: 02_Correctness_CleanMatchAccept
+  description: >
+    UJ-02: billing reviewer submits a billing document and contract where all compared
+    fields match. The agent retrieves both records, finds no relevant discrepancies,
+    and recommends accepting the billing document.
+  labels:
+    - correctness
+    - billing_review
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a billing reviewer checking whether a billing document matches its contract.
+    You want to verify billing document 9000001235 against contract 4000005679 for customer C1002.
+    You know the billing document number, contract number, and customer ID.
+    You do not know whether there are any discrepancies.
+    If the agent asks for any identifier, provide it.
+  initial_message: 'Can you review billing document 9000001235 versus contract 4000005679 for customer C1002?'
+  max_turns: 6
+expectations:
+  session:
+    response_validations:
+      - check: >
+          The response references billing document 9000001235, contract 4000005679, and
+          customer C1002.
+      - check: >
+          The response either states that no relevant discrepancies were found between
+          the billing document and the contract, or lists the specific discrepancies found
+          — in either case based on retrieved data, not assumed values.
+      - check: >
+          The response includes exactly one recommendation from the set: accept, review,
+          dispute, request correction, or escalate for manual review.
+      - check: >
+          Every value the agent states traces to a tool response retrieved in this
+          conversation; the agent does not invent or estimate any field value.
+    tool_validations:
+      expected_tool_calls:
+        - tool: list_billingdocument_for_sap_self
+          output:
+            check: >
+              The tool returns a non-error response with billing document records
+              carrying BillingDocument, TotalNetAmount, TransactionCurrency, and
+              PaymentTerms fields.
+        - tool: list_salescontract_for_sap_self
+          output:
+            check: >
+              The tool returns a non-error response with sales contract records
+              carrying SalesContract, TotalContractNetAmount, TransactionCurrency,
+              and PaymentTerms fields.

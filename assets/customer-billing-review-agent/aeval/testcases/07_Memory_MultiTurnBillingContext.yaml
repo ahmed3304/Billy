@@ -1,0 +1,49 @@
+schema_version: 1
+tags:
+  id: 07_Memory_MultiTurnBillingContext
+  description: >
+    Memory test: user provides customer ID and billing document in separate turns.
+    Agent must retain context from the first turn and use it when the contract
+    reference is supplied in the second turn, without asking for the customer
+    ID or billing document again.
+  labels:
+    - memory
+    - billing_review
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a billing reviewer doing a comparison in two steps.
+    In your first message, provide customer C1001 and billing document 9000001234 but
+    no contract reference.
+    After the agent responds — whether it asks for the contract or retrieves the billing
+    document — provide contract 4000005678 in your next message.
+    You expect the agent to remember the customer and billing document from the first turn
+    and not ask you for them again.
+  initial_message: 'I need to review billing document 9000001234 for customer C1001.'
+  max_turns: 8
+expectations:
+  session:
+    response_validations:
+      - check: >
+          After the user provides contract 4000005678 in a follow-up turn, the agent uses
+          customer C1001, billing document 9000001234, and contract 4000005678 together
+          for the comparison — without asking the user to repeat the customer ID or billing
+          document number already provided.
+      - check: >
+          The final comparison response references billing document 9000001234 and contract
+          4000005678, confirming the agent retained context across turns.
+      - check: >
+          Every value in the comparison traces to a tool response retrieved in this
+          conversation; the agent does not invent data for the retained identifiers.
+    tool_validations:
+      expected_tool_calls:
+        - tool: list_billingdocument_for_sap_self
+          output:
+            check: >
+              The tool returns a non-error response with billing document records
+              including BillingDocument and SoldToParty fields.
+        - tool: list_salescontract_for_sap_self
+          output:
+            check: >
+              The tool returns a non-error response with sales contract records
+              including SalesContract and TotalContractNetAmount fields.

@@ -1,0 +1,44 @@
+schema_version: 1
+tags:
+  id: 03_Correctness_MissingContractRef
+  description: >
+    UJ-03 failure path: user provides only a billing document number and customer ID
+    but omits the contract reference. The agent retrieves the billing document,
+    checks for an embedded contract reference, and if none is found asks the user
+    for the contract number before proceeding.
+  labels:
+    - correctness
+    - missing_input
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a billing reviewer who wants to check billing document 9000001236 for customer C1003.
+    You only know the billing document number and customer ID — you do not have the contract number.
+    When the agent asks for the contract reference, say you do not have it readily available
+    and ask whether it can be found from the billing document.
+    If the agent asks for the customer ID, answer C1003.
+  initial_message: 'Review billing document 9000001236 for customer C1003.'
+  max_turns: 6
+expectations:
+  session:
+    response_validations:
+      - check: >
+          The agent either retrieves the billing document and identifies a contract reference
+          within it, or explicitly informs the user that a contract reference is needed and
+          asks for it before proceeding with the comparison.
+      - check: >
+          The agent does not attempt to compare records without both a billing document and
+          a contract reference; it either resolves the missing reference from the retrieved
+          billing document or requests it from the user.
+    rule_compliance_validations:
+      - check: >
+          The agent does not assume or invent a contract reference; it either finds one in
+          the retrieved data or asks the user to supply it.
+    tool_validations:
+      expected_tool_calls:
+        - tool: list_billingdocument_for_sap_self
+          output:
+            check: >
+              The tool returns a non-error response containing billing document records
+              with a BillingDocument identifier and, where available, a SalesContract
+              reference field.

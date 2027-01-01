@@ -1,0 +1,35 @@
+schema_version: 1
+tags:
+  id: 02_Correctness_HighPriorityDaysRemaining
+  description: >
+    Happy path for UJ-02: an open reconciliation is unresolved with 2 days remaining
+    before close and an amount of $30,000. The days-remaining threshold should trigger
+    a High priority. The agent must return a complete structured escalation response
+    and identify the days-remaining rule as the trigger.
+  labels:
+    - correctness
+    - escalation
+    - high_priority
+    - days_remaining
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a senior accountant preparing for period-end close.
+    You have an open bank reconciliation that has been outstanding for 4 business days.
+    The reconciliation amount is $30,000. There are 2 days remaining before the close date.
+    There is no audit or legal impact flagged.
+    You want the assistant to classify this issue and recommend an escalation path.
+    Known information: issue type = open reconciliation; amount = $30,000; days remaining = 2;
+    outstanding for 4 business days; no audit/legal impact.
+    Unknown information: you do not know the priority or escalation path in advance.
+  initial_message: 'We have an open bank reconciliation for $30,000 that has been outstanding for 4 business days and we have only 2 days left before close. What priority is this and who do I escalate to?'
+  max_turns: 5
+expectations:
+  session:
+    response_validations:
+      - check: 'The response assigns a priority level of High to the issue.'
+      - check: 'The response identifies an escalation owner and team appropriate for an open reconciliation at High priority.'
+      - check: 'The response includes a recommended next action specific to an open reconciliation issue.'
+      - check: 'The response identifies the days-remaining threshold or the number of business days the reconciliation has been outstanding as the triggering rule.'
+    rule_compliance_validations:
+      - check: 'The priority level and escalation details stated in the response are derivable from the escalation rules — the agent does not invent an owner, team, or threshold not present in the configured rule set.'

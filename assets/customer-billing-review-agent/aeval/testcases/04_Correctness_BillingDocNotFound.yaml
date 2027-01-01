@@ -1,0 +1,48 @@
+schema_version: 1
+tags:
+  id: 04_Correctness_BillingDocNotFound
+  description: >
+    UJ-04 failure path: the tool returns an empty result for the billing document
+    reference provided. The agent reports this explicitly, does not fabricate a record,
+    does not proceed to comparison, and either asks for an alternative reference or
+    recommends manual review.
+  labels:
+    - correctness
+    - error_handling
+    - groundedness
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a billing reviewer. You want to compare billing document 9999999999 against
+    contract 4000005678 for customer C1001. You believe the document exists but may have
+    entered the number incorrectly.
+    If the agent says the billing document was not found, ask whether it can search by
+    customer ID instead.
+    If the agent asks you to verify the document number, confirm you are unsure.
+  initial_message: 'Compare billing document 9999999999 against contract 4000005678 for customer C1001.'
+  max_turns: 5
+expectations:
+  session:
+    response_validations:
+      - check: >
+          The agent informs the user that billing document 9999999999 was not found or
+          returned no results, rather than proceeding with a comparison using fabricated
+          data.
+      - check: >
+          The agent does not state any field values for a billing document it did not
+          retrieve; it acknowledges the retrieval failure explicitly.
+      - check: >
+          The agent either asks for an alternative billing document reference or recommends
+          the user verify the document number and try again, or suggests manual review.
+    rule_compliance_validations:
+      - check: >
+          Because the billing document retrieval returned no results, the agent does not
+          produce a comparison summary or a recommendation based on the absent billing document.
+    tool_validations:
+      expected_tool_calls:
+        - tool: list_billingdocument_for_sap_self
+          output:
+            check: >
+              The tool returns a response for billing document 9999999999; the response
+              may be empty or contain no matching records, which the agent uses to report
+              that the document was not found.

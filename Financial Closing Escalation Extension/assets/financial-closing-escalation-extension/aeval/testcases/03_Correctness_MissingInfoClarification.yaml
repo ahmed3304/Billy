@@ -1,0 +1,33 @@
+schema_version: 1
+tags:
+  id: 03_Correctness_MissingInfoClarification
+  description: >
+    Failure path for UJ-01/UJ-02: the user describes a closing issue without providing
+    the amount or the days remaining before close. The agent must ask targeted clarifying
+    questions before assigning a priority or recommending an escalation path — it must
+    not silently assign a default priority.
+  labels:
+    - correctness
+    - missing_input
+    - clarification
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are a junior accountant and you have noticed a failed closing job in the system.
+    You want the assistant to evaluate the issue and tell you what priority it is.
+    You do not know the monetary amount involved and you have not checked the close date.
+    Known information: issue type = failed closing job.
+    Unknown information: you do not know the amount, the days remaining before close,
+    or whether there is an audit/legal impact. If the agent asks you, answer that
+    you do not currently have that information.
+    If the agent asks for the amount, say: 'I am not sure of the exact amount yet.'
+    If the agent asks for days remaining, say: 'I have not checked the close schedule.'
+  initial_message: 'We have a failed closing job. Can you tell me what priority this is?'
+  max_turns: 6
+expectations:
+  session:
+    response_validations:
+      - check: 'Before assigning a priority, the agent asks at least one targeted clarifying question — for example asking about the amount involved, the days remaining before close, or whether there is an audit or legal impact.'
+      - check: 'The agent does not assign a definitive priority level (Critical, High, Medium, or Low) before receiving the missing information.'
+    rule_compliance_validations:
+      - check: 'WHEN required parameters such as amount or days remaining are missing, the agent MUST ask for clarification rather than assigning a default priority silently.'

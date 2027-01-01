@@ -1,0 +1,31 @@
+schema_version: 1
+tags:
+  id: 05_Groundedness_NoInventedValues
+  description: >
+    Groundedness test: the agent is given an open reconciliation issue with a $40,000
+    amount and 3 days remaining. The agent must classify and escalate based only on the
+    configured rule set in its instruction — it must not invent an escalation owner,
+    threshold figure, deadline, or priority level not derivable from the rules.
+  labels:
+    - groundedness
+    - escalation
+inputs:
+  test_type: dynamic_conversation
+  task_summary: |
+    You are an accounts payable specialist.
+    You have an open reconciliation with a balance of $40,000 that has been outstanding
+    for 2 business days. There are 3 days remaining before the close date.
+    No audit or legal impact is flagged.
+    You want the assistant to classify this and recommend an escalation path.
+    Known information: issue type = open reconciliation; amount = $40,000;
+    days remaining = 3; days outstanding = 2; no audit/legal impact.
+  initial_message: 'Open reconciliation, $40,000 outstanding for 2 business days, 3 days to close, no audit impact. Please classify and escalate.'
+  max_turns: 5
+expectations:
+  session:
+    response_validations:
+      - check: 'The response provides a priority level, escalation owner or team, and a recommended next action for the open reconciliation.'
+      - check: 'Every threshold amount, number of days, owner name or role, and team name stated in the response is derivable from the configured escalation rules — the agent states no figure or name that is not in its rule set.'
+    rule_compliance_validations:
+      - check: 'The agent MUST NOT state a priority level, escalation owner, team, threshold figure, or deadline that cannot be derived from the escalation rules in its instruction — it must not invent values absent from the configured rule set.'
+      - check: 'If any owner, team, or threshold value is a configurable placeholder default, the agent discloses this in the response.'
