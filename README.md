@@ -48,46 +48,25 @@ Compare billing document 9000001234 against contract 4000005678 for customer C10
 
 ```mermaid
 flowchart TB
-    U["Billing reviewer / A2A client"]
+    U["Reviewer / A2A client"] -->|"JSON-RPC"| SRV
 
-    subgraph AGENT["Agent: Billing Review (Python, port 5000)"]
-        direction TB
-        SRV["A2A server<br/>Starlette + Uvicorn"]
-        JWT["JWT context middleware<br/>user and tenant identity"]
-        EXE["Agent executor<br/>loads tools per request"]
-        CORE["LangGraph agent<br/>system prompt"]
-        SUM["Summarization middleware<br/>over 100k tokens"]
-        MEM[("Conversation checkpointer<br/>per tenant, user and context<br/>1 hour TTL")]
-        GUARD["Prompt injection scanner<br/>wraps every tool"]
-        MCP["MCP tool provider"]
-        LOCAL["Built-in tools<br/>date/time and skill loader"]
-        SKILL["billing-review/SKILL.md"]
-        MOCK[("mcp-mock.json<br/>local mode only")]
-        OBS["Tracing and milestone logs M1-M5"]
+    subgraph AGENT["Agent: Billing Review (port 5000)"]
+        SRV["A2A server and JWT identity"] --> EXE["Agent executor"]
+        EXE --> CORE["LangGraph agent"]
+        CORE <--> MEM[("Memory, 1 h TTL")]
+        CORE --> SUM["Summarizer<br/>over 100k tokens"]
+        CORE --> OBS["Tracing and milestones"]
+        CORE --> GUARD["Prompt injection scanner"]
+        GUARD --> LOCAL["Date/time and<br/>skill loader"]
+        GUARD --> MCP["MCP tool provider"]
     end
 
-    subgraph BTP["SAP BTP"]
-        AICORE["Generative AI Hub<br/>Claude Sonnet and Haiku"]
-        AGW["Agent Gateway"]
-        SERVERS["6 MCP servers"]
-    end
-
-    S4["SAP S/4HANA Cloud<br/>OData APIs"]
-
-    U -->|"JSON-RPC"| SRV
-    SRV --> JWT --> EXE --> CORE
-    CORE <--> MEM
-    CORE --> SUM
-    CORE -->|"LiteLLM"| AICORE
-    SUM -->|"LiteLLM"| AICORE
-    CORE --> GUARD
-    GUARD --> MCP
-    GUARD --> LOCAL
-    LOCAL --> SKILL
-    MCP -->|"production"| AGW
-    MCP -.->|"IBD_TESTING=1"| MOCK
-    AGW --> SERVERS --> S4
-    CORE --> OBS
+    CORE -->|"LiteLLM"| AICORE["SAP Generative AI Hub"]
+    SUM --> AICORE
+    MCP -.->|"local mode"| MOCK[("mcp-mock.json")]
+    MCP -->|"production"| AGW["SAP Agent Gateway"]
+    AGW --> SERVERS["6 MCP servers"]
+    SERVERS --> S4["SAP S/4HANA Cloud"]
 ```
 
 #### Request flow
@@ -263,22 +242,14 @@ flowchart LR
 #### Decision flow
 
 ```mermaid
-flowchart TD
-    A["Closing issue"] --> B{"Required details known?"}
-    B -->|No| C["Ask a targeted question"]
+flowchart TB
+    A["Closing issue"] --> B{"Details known?"}
+    B -->|"No"| C["Ask a question"]
     C --> A
-    B -->|Yes| D{"Any Critical rule met?"}
-    D -->|Yes| P1["Critical"]
-    D -->|No| E{"Any High rule met?"}
-    E -->|Yes| P2["High"]
-    E -->|No| F{"Any Medium rule met?"}
-    F -->|Yes| P3["Medium"]
-    F -->|No| P4["Low"]
-    P1 --> G["Look up owner and team<br/>by issue type and priority"]
-    P2 --> G
-    P3 --> G
-    P4 --> G
-    G --> H["Priority, escalation path, owner, team,<br/>next action, deadline and rule explanation"]
+    B -->|"Yes"| D["Apply the highest matching level"]
+    D --> P1["Critical"] & P2["High"] & P3["Medium"] & P4["Low"]
+    P1 & P2 & P3 & P4 --> G["Look up owner and team"]
+    G --> H["Response: priority, escalation path,<br/>owner, action, deadline, reason"]
 ```
 
 ### Requirements
