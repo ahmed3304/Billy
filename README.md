@@ -1,4 +1,4 @@
-# Billy
+# Billy-BOB
 
 An **Agent** and an **Agent Extension** for SAP finance teams, both read-only. Each lives in its own folder with its own solution manifest and requirements.
 
